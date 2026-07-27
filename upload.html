@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<!--
+==================================================
+FILE: upload.html
+
+PURPOSE:
+Book upload page for "Her Library". Contributors fill in
+a book's details, attach a cover image and a PDF, and see
+a live preview of how their book card will look in the
+library before submitting.
+
+SECTIONS ON THIS PAGE:
+1. Navigation Bar (shared with index.html)
+2. Page Header
+3. Upload Guidelines
+4. Upload Form (left column)
+5. Live Dashboard Preview (right column, sticky)
+6. Footer
+
+HOW VALIDATION WORKS:
+script.js listens for the form's submit event, checks each
+required field, file type and file size, toggles `.has-error`
+on any invalid .form-group, and shows an error/success banner
+at the top of the form. See validateForm() in script.js.
+
+HOW THE LIVE PREVIEW WORKS:
+Every input in the form has an `input`/`change` listener
+that copies its value straight into the matching element
+inside #previewCard (see updatePreview() in script.js).
+==================================================
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload a Book — Her Library</title>
+    <meta name="description" content="Share your knowledge with the Her Library community. Upload a book, add its details, and help others learn.">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="scroll-progress" id="scrollProgress"></div>
+
+    <!-- ============================= -->
+    <!-- Navigation Bar                -->
+    <!-- ============================= -->
+    <header class="navbar solid" id="navbar">
+        <div class="container">
+            <a href="index.html" class="nav-logo"><i class="fa-solid fa-book-open"></i> Her Library</a>
+            <nav class="nav-links" id="navLinks">
+                <a href="index.html">Home</a>
+                <a href="library.html">Library</a>
+                <a href="upload.html" class="active">Upload Book</a>
+                <a href="index.html#contact">Contact</a>
+            </nav>
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation menu" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ============================= -->
+    <!-- Page Header                   -->
+    <!-- ============================= -->
+    <section class="page-header">
+        <div class="container">
+            <h1>Share Your Knowledge</h1>
+            <p>Upload books and help others learn.</p>
+        </div>
+    </section>
+
+    <section class="section" style="padding-top:var(--space-xl);">
+        <div class="container">
+            <div class="upload-layout">
+
+                <!-- ============================= -->
+                <!-- Upload Form (Left Column)     -->
+                <!-- ============================= -->
+                <div>
+                    <!-- Upload Guidelines -->
+                    <div class="guidelines-box reveal">
+                        <h4><i class="fa-solid fa-circle-info"></i> Upload Guidelines</h4>
+                        <ul>
+                            <li><i class="fa-solid fa-check"></i> Upload only legal content you have the right to share</li>
+                            <li><i class="fa-solid fa-check"></i> Respect copyright laws at all times</li>
+                            <li><i class="fa-solid fa-check"></i> Ensure content quality before submitting</li>
+                            <li><i class="fa-solid fa-check"></i> Educational materials are especially encouraged</li>
+                            <li><i class="fa-solid fa-check"></i> Use clear, accurate titles and descriptions</li>
+                        </ul>
+                    </div>
+
+                    <div class="upload-card reveal">
+                        <h3><i class="fa-solid fa-cloud-arrow-up text-gold"></i> Book Details</h3>
+
+                        <!-- Notification banners, toggled visible by script.js -->
+                        <div class="form-banner error" id="formErrorBanner">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>Please fix the highlighted fields before submitting.</span>
+                        </div>
+                        <div class="form-banner success" id="formSuccessBanner">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>Your book was uploaded successfully! Thank you for contributing.</span>
+                        </div>
+
+                        <!-- novalidate: we run our own JS validation instead of the browser's default -->
+                        <form id="uploadForm" novalidate>
+
+                            <div class="form-grid">
+
+                                <div class="form-group full" id="group-title">
+                                    <label for="bookTitle">Book Title <span class="required">*</span></label>
+                                    <input type="text" id="bookTitle" name="bookTitle" placeholder="e.g. The Art of Learning" maxlength="120">
+                                    <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please enter a book title.</span>
+                                </div>
+
+                                <div class="form-group" id="group-author">
+                                    <label for="authorName">Author Name <span class="required">*</span></label>
+                                    <input type="text" id="authorName" name="authorName" placeholder="e.g. Josh Waitzkin">
+                                    <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please enter the author's name.</span>
+                                </div>
+
+                                <div class="form-group" id="group-category">
+                                    <label for="bookCategory">Category <span class="required">*</span></label>
+                                    <select id="bookCategory" name="bookCategory">
+                                        <option value="">Select a category</option>
+                                        <option value="Education">Education</option>
+                                        <option value="Technology">Technology</option>
+                                        <option value="Business">Business</option>
+                                        <option value="Fiction">Fiction</option>
+                                        <option value="Science">Science</option>
+                                        <option value="Self Development">Self Development</option>
+                                        <option value="History">History</option>
+                                    </select>
+                                    <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please choose a category.</span>
+                                </div>
+
+                                <div class="form-group full" id="group-description">
+                                    <label for="bookDescription">Description <span class="required">*</span></label>
+                                    <textarea id="bookDescription" name="bookDescription" placeholder="A short summary of what this book covers (min. 20 characters)..."></textarea>
+                                    <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please write at least 20 characters.</span>
+                                </div>
+
+                                <div class="form-group" id="group-publisher">
+                                    <label for="publisher">Publisher</label>
+                                    <input type="text" id="publisher" name="publisher" placeholder="e.g. Penguin Press">
+                                </div>
+
+                                <div class="form-group" id="group-year">
+                                    <label for="pubYear">Publication Year</label>
+                                    <input type="number" id="pubYear" name="pubYear" placeholder="e.g. 2023" min="1400" max="2026">
+                                    <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Enter a year between 1400 and 2026.</span>
+                                </div>
+
+                                <div class="form-group full" id="group-tags">
+                                    <label for="tagInput">Tags</label>
+                                    <div class="tags-input-wrap" id="tagsWrap">
+                                        <input type="text" id="tagInput" placeholder="Type a tag and press Enter...">
+                                    </div>
+                                    <p class="field-hint">Press Enter or comma to add a tag (e.g. productivity, focus, mastery).</p>
+                                </div>
+
+                                <div class="form-group" id="group-cover">
+                                    <label>Cover Image <span class="required">*</span></label>
+                                    <div class="file-drop" id="coverDrop">
+                                        <i class="fa-solid fa-image"></i>
+                                        <p class="file-drop-text"><strong>Click to upload</strong> or drag and drop<br>PNG or JPG, max 5MB</p>
+                                        <p class="file-name" id="coverFileName"></p>
+                                        <input type="file" id="coverFile" accept=".png,.jpg,.jpeg">
+                                    </div>
+                                    <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please upload a valid cover image (PNG/JPG, under 5MB).</span>
+                                </div>
+
+                                <div class="form-group" id="group-pdf">
+                                    <label>Book File (PDF) <span class="required">*</span></label>
+                                    <div class="file-drop" id="pdfDrop">
+                                        <i class="fa-solid fa-file-pdf"></i>
+                                        <p class="file-drop-text"><strong>Click to upload</strong> or drag and drop<br>PDF only, max 20MB</p>
+                                        <p class="file-name" id="pdfFileName"></p>
+                                        <input type="file" id="pdfFile" accept=".pdf">
+                                    </div>
+                                    <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please upload a valid PDF file, under 20MB.</span>
+                                </div>
+
+                            </div>
+
+                            <button type="submit" class="btn btn-gold btn-block" style="margin-top:var(--space-sm);">
+                                <i class="fa-solid fa-paper-plane"></i> Submit Book
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- ============================= -->
+                <!-- Live Dashboard Preview        -->
+                <!-- ============================= -->
+                <div class="preview-sticky reveal">
+                    <p class="preview-label"><i class="fa-solid fa-eye"></i> Live Preview</p>
+                    <div class="preview-card">
+                        <div class="preview-cover" id="previewCoverWrap">
+                            <span class="preview-category" id="previewCategory" style="display:none;"></span>
+                            <i class="fa-solid fa-book placeholder-icon" id="previewPlaceholderIcon"></i>
+                            <img id="previewCoverImg" src="" alt="" style="display:none;">
+                        </div>
+                        <div class="preview-body">
+                            <h4 id="previewTitle">Your Book Title</h4>
+                            <p class="preview-author" id="previewAuthor">Author Name</p>
+                            <p class="preview-desc" id="previewDesc">A short description of your book will appear here as you type.</p>
+                            <div class="preview-tags" id="previewTags"></div>
+                            <button class="book-download-btn" type="button" disabled style="opacity:0.6; cursor:not-allowed;">
+                                <i class="fa-solid fa-download"></i> Download
+                            </button>
+                        </div>
+                    </div>
+                    <p class="field-hint" style="margin-top:0.8rem;">This is exactly how your book will appear to other readers in the Library.</p>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================= -->
+    <!-- Footer                        -->
+    <!-- ============================= -->
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div class="footer-brand">
+                <a href="index.html" class="nav-logo"><i class="fa-solid fa-book-open"></i> Her Library</a>
+                <p>A digital space where readers, students and researchers upload, share and discover books together.</p>
+                <div class="footer-social">
+                    <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#" aria-label="Twitter / X"><i class="fa-brands fa-x-twitter"></i></a>
+                    <a href="#" aria-label="Pinterest"><i class="fa-brands fa-pinterest-p"></i></a>
+                </div>
+            </div>
+            <div class="footer-col">
+                <h4>About</h4>
+                <ul>
+                    <li><a href="index.html#about">Our Mission</a></li>
+                    <li><a href="#">How It Works</a></li>
+                    <li><a href="#">Community Guidelines</a></li>
+                    <li><a href="#">Careers</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="library.html">Library</a></li>
+                    <li><a href="upload.html">Upload a Book</a></li>
+                    <li><a href="#">Help Center</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Contact</h4>
+                <p class="contact-line"><i class="fa-solid fa-envelope"></i> hello@herlibrary.example</p>
+                <p class="contact-line"><i class="fa-solid fa-phone"></i> +1 (555) 010-2024</p>
+                <p class="contact-line"><i class="fa-solid fa-location-dot"></i> 12 Willow Street, Reading City</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; <span id="currentYear"></span> Her Library. All rights reserved. Built with <i class="fa-solid fa-heart" style="color:#C6A15B;"></i> for readers everywhere.
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

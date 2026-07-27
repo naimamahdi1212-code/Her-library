@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<!--
+==================================================
+FILE: library.html
+
+PURPOSE:
+Book browsing page for "Her Library". Lets visitors
+search, filter by category, sort, and download books
+from a sample catalog rendered entirely with JavaScript
+(see script.js → bookData array + renderBooks()).
+
+SECTIONS ON THIS PAGE:
+1. Navigation Bar (shared with index.html)
+2. Page Header
+3. Search & Filter Bar
+4. Results / Active-filter chips
+5. Featured Books
+6. Book Grid (rendered dynamically by script.js)
+7. Pagination
+8. Download Modal
+9. Footer
+
+HOW THE FILTERING WORKS:
+All 12+ sample books live in the `bookData` array inside
+script.js. On this page, script.js reads the search input,
+category dropdown and sort dropdown, filters/sorts a copy
+of that array, and re-renders the #bookGrid container.
+Pagination slices the filtered array into pages of 8.
+==================================================
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Book Library — Her Library</title>
+    <meta name="description" content="Explore, search and download thousands of books across Education, Technology, Business, Fiction, Science and more on Her Library.">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="scroll-progress" id="scrollProgress"></div>
+
+    <!-- ============================= -->
+    <!-- Navigation Bar                -->
+    <!-- ============================= -->
+    <header class="navbar solid" id="navbar">
+        <div class="container">
+            <a href="index.html" class="nav-logo"><i class="fa-solid fa-book-open"></i> Her Library</a>
+            <nav class="nav-links" id="navLinks">
+                <a href="index.html">Home</a>
+                <a href="library.html" class="active">Library</a>
+                <a href="upload.html">Upload Book</a>
+                <a href="index.html#contact">Contact</a>
+            </nav>
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation menu" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ============================= -->
+    <!-- Page Header                   -->
+    <!-- ============================= -->
+    <section class="page-header">
+        <div class="container">
+            <h1>Digital Book Library</h1>
+            <p>Explore, Discover, and Download Books.</p>
+        </div>
+    </section>
+
+    <div class="container">
+
+        <!-- ============================= -->
+        <!-- Search & Filter Bar           -->
+        <!-- ============================= -->
+        <div class="filter-bar reveal">
+            <div class="filter-field">
+                <label for="searchInput">Search</label>
+                <div class="input-wrap">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="searchInput" placeholder="Search by title, author or category...">
+                </div>
+            </div>
+
+            <div class="filter-field">
+                <label for="categoryFilter">Category</label>
+                <div class="input-wrap">
+                    <select id="categoryFilter">
+                        <option value="all">All Categories</option>
+                        <option value="Education">Education</option>
+                        <option value="Technology">Technology</option>
+                        <option value="Business">Business</option>
+                        <option value="Fiction">Fiction</option>
+                        <option value="Science">Science</option>
+                        <option value="Self Development">Self Development</option>
+                        <option value="History">History</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="filter-field">
+                <label for="sortFilter">Sort By</label>
+                <div class="input-wrap">
+                    <select id="sortFilter">
+                        <option value="newest">Newest</option>
+                        <option value="oldest">Oldest</option>
+                        <option value="downloads">Most Downloaded</option>
+                        <option value="alphabetical">Alphabetical</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results count + active filter chips, updated live by script.js -->
+        <div class="results-bar">
+            <p class="results-count"><strong id="resultsCount">0</strong> books found</p>
+            <div class="chip-row" id="activeFilterChips"></div>
+        </div>
+    </div>
+
+    <!-- ============================= -->
+    <!-- Featured Books Section        -->
+    <!-- ============================= -->
+    <section class="featured-books section" style="padding-top:0;">
+        <div class="container">
+            <div class="section-header reveal">
+                <span class="section-eyebrow">Reader Favorites</span>
+                <h2 class="section-heading">Featured Books</h2>
+            </div>
+            <div class="featured-grid" id="featuredGrid">
+                <!-- Populated dynamically by script.js from the first 3 "featured" books -->
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================= -->
+    <!-- Book Grid                     -->
+    <!-- ============================= -->
+    <section class="section" style="padding-top:0;">
+        <div class="container">
+            <div class="book-grid" id="bookGrid">
+                <!-- Book cards are rendered here by renderBooks() in script.js -->
+            </div>
+
+            <!-- ============================= -->
+            <!-- Pagination                    -->
+            <!-- ============================= -->
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </section>
+
+    <!-- ============================= -->
+    <!-- Download Modal                -->
+    <!-- ============================= -->
+    <div class="modal-overlay" id="downloadModal">
+        <div class="modal-box">
+            <button class="modal-close" id="modalClose" aria-label="Close download dialog"><i class="fa-solid fa-xmark"></i></button>
+
+            <!-- Confirmation state -->
+            <div id="modalConfirmState">
+                <div class="modal-book-info">
+                    <img id="modalBookCover" src="" alt="">
+                    <div>
+                        <h3 id="modalBookTitle"></h3>
+                        <p class="author" id="modalBookAuthor"></p>
+                        <p class="filesize" id="modalBookSize"></p>
+                    </div>
+                </div>
+                <p style="font-size:0.9rem; color:var(--color-ink-soft);">Confirm to start your download. This is a simulated download for demo purposes.</p>
+                <div class="modal-progress-track">
+                    <div class="modal-progress-fill" id="modalProgressFill"></div>
+                </div>
+                <div class="modal-progress-label">
+                    <span id="modalProgressText">Ready to download</span>
+                    <span id="modalProgressPercent">0%</span>
+                </div>
+                <button class="btn btn-gold btn-block" id="modalStartDownload" style="margin-top:var(--space-md);">
+                    <i class="fa-solid fa-download"></i> Confirm Download
+                </button>
+            </div>
+
+            <!-- Success state, shown after the simulated download finishes -->
+            <div class="modal-success" id="modalSuccessState">
+                <i class="fa-solid fa-circle-check"></i>
+                <h3>Download Complete!</h3>
+                <p style="color:var(--color-ink-soft); font-size:0.9rem; margin:0.4rem 0 var(--space-md);">Your book has been saved. Enjoy your reading.</p>
+                <button class="btn btn-outline-plum btn-block" id="modalCloseSuccess">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================= -->
+    <!-- Footer                        -->
+    <!-- ============================= -->
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div class="footer-brand">
+                <a href="index.html" class="nav-logo"><i class="fa-solid fa-book-open"></i> Her Library</a>
+                <p>A digital space where readers, students and researchers upload, share and discover books together.</p>
+                <div class="footer-social">
+                    <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#" aria-label="Twitter / X"><i class="fa-brands fa-x-twitter"></i></a>
+                    <a href="#" aria-label="Pinterest"><i class="fa-brands fa-pinterest-p"></i></a>
+                </div>
+            </div>
+            <div class="footer-col">
+                <h4>About</h4>
+                <ul>
+                    <li><a href="index.html#about">Our Mission</a></li>
+                    <li><a href="#">How It Works</a></li>
+                    <li><a href="#">Community Guidelines</a></li>
+                    <li><a href="#">Careers</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="library.html">Library</a></li>
+                    <li><a href="upload.html">Upload a Book</a></li>
+                    <li><a href="#">Help Center</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Contact</h4>
+                <p class="contact-line"><i class="fa-solid fa-envelope"></i> hello@herlibrary.example</p>
+                <p class="contact-line"><i class="fa-solid fa-phone"></i> +1 (555) 010-2024</p>
+                <p class="contact-line"><i class="fa-solid fa-location-dot"></i> 12 Willow Street, Reading City</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; <span id="currentYear"></span> Her Library. All rights reserved. Built with <i class="fa-solid fa-heart" style="color:#C6A15B;"></i> for readers everywhere.
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
