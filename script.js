@@ -16,17 +16,32 @@ FEATURES:
 - Smooth scrolling for in-page anchor links
 - Scroll-triggered reveal animations (IntersectionObserver)
 - Animated statistic counters
-- Sample book data (12+ books) used by the Library page
+- Supabase-backed book data (falls back to built-in sample books if
+  Supabase isn't configured yet, so the site never shows a blank page)
 - Search, category filtering, and sorting
 - Pagination
-- Download modal with simulated progress
+- Download modal: cosmetic progress animation, then a real download +
+  an atomic download-count increment via Supabase
 - Upload form validation (required fields, file type/size)
+- Upload form submit: uploads cover + PDF to Supabase Storage, then
+  inserts the new row into the `books` table
 - Tag input (type + Enter/comma to add a tag)
 - Drag-and-drop file upload zones
 - Live dashboard preview on the Upload page
 
+BACKEND SETUP:
+See SETUP.md and schema.sql for the full walkthrough. In short:
+1. Run schema.sql in your Supabase project's SQL Editor.
+2. Create two Storage buckets: "covers" and "pdfs" (both public).
+3. Paste your Project URL and anon public key into SUPABASE_URL /
+   SUPABASE_ANON_KEY just below.
+4. Add the Supabase JS CDN <script> tag to each HTML page, before
+   this file — see SETUP.md for the exact line.
+Until steps 1-3 are done, the site keeps working normally using the
+built-in sample data — nothing breaks if you load the page first.
+
 CUSTOMIZATION:
-- To add/remove sample books, edit the `bookData` array below.
+- To add/remove the fallback sample books, edit `SAMPLE_BOOKS` below.
 - To change how many books show per page, edit `BOOKS_PER_PAGE`.
 - To change file-size limits, edit `MAX_COVER_SIZE_MB` / `MAX_PDF_SIZE_MB`.
 ==================================================
@@ -41,6 +56,32 @@ document.addEventListener('DOMContentLoaded', function () {
     var yearEl = document.getElementById('currentYear');
     if (yearEl) {
         yearEl.textContent = new Date().getFullYear();
+    }
+
+    /* ================================================================
+       0.5 SUPABASE CLIENT SETUP
+       Fill in your own Project URL and anon public key below (see
+       SETUP.md for where to find them). Both are safe to leave in
+       frontend code — access is controlled by the Row Level Security
+       policies in schema.sql, not by hiding this key.
+
+       If these are left as the placeholder values, `supabaseClient`
+       stays null and every feature below quietly falls back to demo
+       behavior (sample data, simulated upload) instead of throwing
+       errors — so the site is safe to open before backend setup.
+    ================================================================ */
+    var SUPABASE_URL = 'YOUR_PROJECT_URL';       // 🔧 e.g. https://xyzcompany.supabase.co
+    var SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';      // 🔧 the "anon public" key from Project Settings → API
+
+    var supabaseClient = null;
+    var isSupabaseConfigured = SUPABASE_URL.indexOf('YOUR_PROJECT_URL') === -1 &&
+        SUPABASE_ANON_KEY.indexOf('YOUR_ANON_KEY') === -1;
+
+    if (isSupabaseConfigured && window.supabase) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    } else if (isSupabaseConfigured && !window.supabase) {
+        // The keys were filled in but the CDN <script> tag is missing from the HTML
+        console.warn('Her Library: Supabase keys are set, but the Supabase JS library was not found. Add the CDN <script> tag before script.js — see SETUP.md.');
     }
 
     /* ================================================================
@@ -190,13 +231,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     /* ================================================================
-       6. SAMPLE BOOK DATA
-       Powers the Library page's grid, featured section, search,
-       filtering, sorting and pagination. In a real application this
-       array would instead come from a backend/database API call —
-       see the Developer Customization Guide for how to wire that up.
+       6. BOOK DATA
+       `SAMPLE_BOOKS` is the built-in fallback catalog — it powers the
+       Library page immediately on load, and is what you'll still see
+       if Supabase isn't configured yet. Once `supabaseClient` exists,
+       `loadBooksFromSupabase()` (defined further down) replaces
+       `bookData` with real rows fetched from the `books` table.
     ================================================================ */
-    var bookData = [
+    var SAMPLE_BOOKS = [
         { id: 1,  title: 'The Art of Learning',         author: 'Josh Waitzkin',       category: 'Self Development', description: 'A journey through the psychology of achieving peak performance.', cover: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=500&q=80', fileSize: '3.2 MB', uploadDate: '2026-06-12', downloads: 4210, featured: true },
         { id: 2,  title: 'Modern Frontend Systems',      author: 'Elena Marsh',          category: 'Technology',       description: 'A practical guide to building scalable, maintainable web interfaces.', cover: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=500&q=80', fileSize: '5.6 MB', uploadDate: '2026-05-02', downloads: 3899, featured: true },
         { id: 3,  title: 'Foundations of Economics',     author: 'Raymond Okafor',       category: 'Business',         description: 'An accessible introduction to markets, trade, and economic thinking.', cover: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=500&q=80', fileSize: '4.1 MB', uploadDate: '2026-04-18', downloads: 2765, featured: true },
@@ -213,9 +255,16 @@ document.addEventListener('DOMContentLoaded', function () {
         { id: 14, title: 'Revolutions in Thought',       author: 'Chidi Adeyemi',        category: 'History',          description: 'A survey of the ideas that toppled empires and rewrote nations.', cover: 'https://images.unsplash.com/photo-1524578271613-d550eacf6090?w=500&q=80', fileSize: '4.6 MB', uploadDate: '2025-05-15', downloads: 1654, featured: false }
     ];
 
+    var bookData = SAMPLE_BOOKS.slice();
     var BOOKS_PER_PAGE = 8;
     var currentPage = 1;
     var filteredBooks = bookData.slice();
+
+    // Set by the block below (only on pages with a #bookGrid) so the
+    // Upload form's submit handler — further down this file, and
+    // possibly on a different page — can refresh the grid after a
+    // successful upload without erroring on pages that don't have one.
+    var refreshLibraryGrid = null;
 
     var bookGrid = document.getElementById('bookGrid');
 
@@ -296,8 +345,10 @@ document.addEventListener('DOMContentLoaded', function () {
             // Wire up each "Download" button to open the modal for that book
             bookGrid.querySelectorAll('.book-download-btn').forEach(function (btn) {
                 btn.addEventListener('click', function () {
-                    var bookId = parseInt(btn.getAttribute('data-book-id'), 10);
-                    var book = bookData.find(function (b) { return b.id === bookId; });
+                    // Compared as strings since Supabase ids are uuid strings
+                    // but the built-in SAMPLE_BOOKS use plain numeric ids.
+                    var bookId = btn.getAttribute('data-book-id');
+                    var book = bookData.find(function (b) { return String(b.id) === bookId; });
                     if (book) openDownloadModal(book);
                 });
             });
@@ -420,12 +471,68 @@ document.addEventListener('DOMContentLoaded', function () {
         if (categoryFilter) categoryFilter.addEventListener('change', applyFilters);
         if (sortFilter) sortFilter.addEventListener('change', applyFilters);
 
-        // Initial render on page load
+        /**
+         * Converts one raw Supabase `books` row (snake_case columns) into
+         * the shape the rest of this file already expects (matching the
+         * SAMPLE_BOOKS objects above), so bookCardTemplate/renderFeatured/
+         * applyFilters etc. don't need to know or care where the data
+         * came from.
+         * @param {Object} row - a single row from the `books` table
+         */
+        function mapSupabaseRowToBook(row) {
+            return {
+                id: row.id,                          // uuid string
+                title: row.title,
+                author: row.author,
+                category: row.category,
+                description: row.description,
+                cover: row.cover_url,
+                fileSize: row.file_size || '—',
+                uploadDate: row.created_at,
+                downloads: row.downloads || 0,
+                featured: !!row.featured,
+                pdfUrl: row.pdf_url                  // used by the download modal to open the real file
+            };
+        }
+
+        /**
+         * Fetches every book from Supabase and, if successful, replaces
+         * `bookData` with the real catalog and re-renders. If Supabase
+         * isn't configured, or the request fails, this quietly leaves
+         * the built-in SAMPLE_BOOKS in place instead of breaking the page.
+         */
+        async function loadBooksFromSupabase() {
+            if (!supabaseClient) return; // stay on sample data until backend setup is done
+
+            var result = await supabaseClient
+                .from('books')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (result.error) {
+                console.error('Her Library: could not load books from Supabase, keeping sample data.', result.error);
+                return;
+            }
+
+            // Only switch over if the table actually has rows — an empty
+            // table on a fresh project shouldn't wipe out the demo catalog.
+            if (result.data && result.data.length) {
+                bookData = result.data.map(mapSupabaseRowToBook);
+                renderFeatured();
+                applyFilters();
+            }
+        }
+
+        refreshLibraryGrid = loadBooksFromSupabase;
+
+        // Initial render on page load (sample data first, so the page is
+        // never blank), then swap in the real catalog if configured.
         renderFeatured();
         applyFilters();
+        loadBooksFromSupabase();
 
         /* ============================================================
-           7. DOWNLOAD MODAL + SIMULATED DOWNLOAD PROGRESS
+           7. DOWNLOAD MODAL + PROGRESS, REAL FILE, DOWNLOAD COUNT
         ============================================================ */
         var downloadModal = document.getElementById('downloadModal');
         var modalClose = document.getElementById('modalClose');
@@ -438,9 +545,11 @@ document.addEventListener('DOMContentLoaded', function () {
         var modalProgressPercent = document.getElementById('modalProgressPercent');
 
         var downloadTimer = null;
+        var currentModalBook = null;
 
         /** Opens the modal and populates it with the clicked book's info. */
         function openDownloadModal(book) {
+            currentModalBook = book;
             document.getElementById('modalBookCover').src = book.cover;
             document.getElementById('modalBookCover').alt = 'Cover of ' + book.title;
             document.getElementById('modalBookTitle').textContent = book.title;
@@ -480,10 +589,34 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         /**
-         * Simulates a file download with a progress bar that fills over
-         * ~2 seconds, then swaps the modal into its success state.
-         * (No real file is transferred — see Customization Guide for
-         * how to wire this up to a real backend download endpoint.)
+         * Records one download against this book's counter using the
+         * atomic `increment_downloads` Postgres function (see schema.sql
+         * for why a plain read-then-write update isn't used), then opens
+         * the real PDF in a new tab. If Supabase isn't configured, or the
+         * book has no pdfUrl (i.e. it's still sample data), this quietly
+         * does nothing extra — the progress bar above was already purely
+         * cosmetic either way.
+         * @param {Object} book
+         */
+        async function recordDownloadAndOpenFile(book) {
+            if (!book) return;
+
+            if (supabaseClient) {
+                var result = await supabaseClient.rpc('increment_downloads', { book_id: book.id });
+                if (result.error) {
+                    console.error('Her Library: could not update the download count.', result.error);
+                }
+            }
+
+            if (book.pdfUrl) {
+                window.open(book.pdfUrl, '_blank');
+            }
+        }
+
+        /**
+         * The progress bar fills over ~2 seconds (kept purely cosmetic,
+         * exactly as before) then, once it completes, triggers the real
+         * download-count update and file open above.
          */
         if (modalStartDownload) {
             modalStartDownload.addEventListener('click', function () {
@@ -502,6 +635,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         setTimeout(function () {
                             modalConfirmState.style.display = 'none';
                             modalSuccessState.classList.add('is-visible');
+                            recordDownloadAndOpenFile(currentModalBook);
                         }, 350);
                     }
                     modalProgressFill.style.width = progress + '%';
@@ -686,6 +820,28 @@ document.addEventListener('DOMContentLoaded', function () {
     var MAX_COVER_SIZE_MB = 5;
     var MAX_PDF_SIZE_MB = 20;
 
+    /**
+     * Returns a file's extension including the dot (e.g. ".pdf"), or an
+     * empty string if it has none. Used so files stored in Supabase
+     * Storage keep a real extension — without one, browsers can't
+     * reliably display/serve the file from its public URL.
+     * @param {File} file
+     */
+    function getFileExtension(file) {
+        var match = /\.[0-9a-z]+$/i.exec(file.name);
+        return match ? match[0] : '';
+    }
+
+    /**
+     * Converts a raw byte count into a human-readable "x.x MB" string,
+     * matching the format the sample data already uses in book cards.
+     * @param {number} bytes
+     */
+    function formatFileSize(bytes) {
+        if (!bytes) return '';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
     function setFieldError(groupId, hasError) {
         var group = document.getElementById(groupId);
         if (!group) return;
@@ -750,28 +906,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (uploadForm) {
         var errorBanner = document.getElementById('formErrorBanner');
+        var errorBannerText = errorBanner ? errorBanner.querySelector('span') : null;
+        var errorBannerDefaultText = errorBannerText ? errorBannerText.textContent : '';
         var successBanner = document.getElementById('formSuccessBanner');
+        var submitBtn = uploadForm.querySelector('button[type="submit"]');
+        var submitBtnDefaultHTML = submitBtn ? submitBtn.innerHTML : '';
 
-        uploadForm.addEventListener('submit', function (e) {
-            e.preventDefault();
-
-            var valid = validateForm();
-
-            if (successBanner) successBanner.classList.remove('is-visible');
-            if (errorBanner) errorBanner.classList.remove('is-visible');
-
-            if (!valid) {
-                if (errorBanner) errorBanner.classList.add('is-visible');
-                // Scroll to the first invalid field so the user can find it immediately
-                var firstError = uploadForm.querySelector('.has-error');
-                if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                return;
-            }
-
-            // Simulated successful submission (no real backend in this demo)
-            if (successBanner) successBanner.classList.add('is-visible');
-            successBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
+        /** Resets the upload form's inputs, tags, previews and drop zones back to empty. */
+        function resetUploadForm() {
             uploadForm.reset();
             currentTags = [];
             renderTags();
@@ -790,6 +932,95 @@ document.addEventListener('DOMContentLoaded', function () {
             var placeholderIcon = document.getElementById('previewPlaceholderIcon');
             if (previewImg) { previewImg.style.display = 'none'; previewImg.src = ''; }
             if (placeholderIcon) placeholderIcon.style.display = 'block';
+        }
+
+        uploadForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            var valid = validateForm();
+
+            if (successBanner) successBanner.classList.remove('is-visible');
+            if (errorBanner) errorBanner.classList.remove('is-visible');
+
+            if (!valid) {
+                if (errorBannerText) errorBannerText.textContent = errorBannerDefaultText;
+                if (errorBanner) errorBanner.classList.add('is-visible');
+                // Scroll to the first invalid field so the user can find it immediately
+                var firstError = uploadForm.querySelector('.has-error');
+                if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+
+            var coverFile = document.getElementById('coverFile').files[0];
+            var pdfFile = document.getElementById('pdfFile').files[0];
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fa-solid fa-spinner spin"></i> Uploading...';
+            }
+
+            try {
+                // Only talk to Supabase if it's actually configured — otherwise
+                // this falls straight through to the same "success" state as
+                // before, so the form still demos fine with no backend set up.
+                if (supabaseClient) {
+                    // 1. Upload both files to their storage buckets. Keeping the
+                    //    original extension matters — without it, the public URL
+                    //    won't reliably display/serve as an image or PDF.
+                    var coverPath = 'cover-' + Date.now() + getFileExtension(coverFile);
+                    var pdfPath = 'pdf-' + Date.now() + getFileExtension(pdfFile);
+
+                    var coverUpload = await supabaseClient.storage.from('covers').upload(coverPath, coverFile);
+                    if (coverUpload.error) throw coverUpload.error;
+
+                    var pdfUpload = await supabaseClient.storage.from('pdfs').upload(pdfPath, pdfFile);
+                    if (pdfUpload.error) throw pdfUpload.error;
+
+                    // 2. Turn the uploaded storage paths into public URLs
+                    var coverUrl = supabaseClient.storage.from('covers').getPublicUrl(coverUpload.data.path).data.publicUrl;
+                    var pdfUrl = supabaseClient.storage.from('pdfs').getPublicUrl(pdfUpload.data.path).data.publicUrl;
+
+                    // 3. Insert the new row into the books table
+                    var pubYearVal = document.getElementById('pubYear').value;
+                    var insertResult = await supabaseClient.from('books').insert({
+                        title: document.getElementById('bookTitle').value.trim(),
+                        author: document.getElementById('authorName').value.trim(),
+                        category: document.getElementById('bookCategory').value,
+                        description: document.getElementById('bookDescription').value.trim(),
+                        publisher: document.getElementById('publisher').value.trim() || null,
+                        pub_year: pubYearVal ? parseInt(pubYearVal, 10) : null,
+                        tags: currentTags.join(','),
+                        cover_url: coverUrl,
+                        pdf_url: pdfUrl,
+                        file_size: formatFileSize(pdfFile.size)
+                    });
+                    if (insertResult.error) throw insertResult.error;
+
+                    // Refresh the library grid so the new book appears right
+                    // away — only relevant on single-page.html, where the
+                    // Library section lives on the same page as this form.
+                    if (typeof refreshLibraryGrid === 'function') {
+                        await refreshLibraryGrid();
+                    }
+                }
+
+                if (successBanner) successBanner.classList.add('is-visible');
+                successBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                resetUploadForm();
+
+            } catch (err) {
+                console.error('Her Library: upload failed.', err);
+                if (errorBannerText) errorBannerText.textContent = 'Something went wrong uploading your book. Please try again.';
+                if (errorBanner) {
+                    errorBanner.classList.add('is-visible');
+                    errorBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = submitBtnDefaultHTML;
+                }
+            }
         });
 
         // Clear each field's error state as soon as the user starts fixing it
