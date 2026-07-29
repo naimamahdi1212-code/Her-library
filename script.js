@@ -70,9 +70,8 @@ document.addEventListener('DOMContentLoaded', function () {
        behavior (sample data, simulated upload) instead of throwing
        errors — so the site is safe to open before backend setup.
     ================================================================ */
-    var SUPABASE_URL = 'YOUR_PROJECT_URL';       // 🔧 e.g. https://xyzcompany.supabase.co
-    var SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';      // 🔧 the "anon public" key from Project Settings → API
-
+   var SUPABASE_URL = 'https://fakqvkisjqeuvaqyhoif.supabase.co';       // 🔧 e.g. https://xyzcompany.supabase.co
+var SUPABASE_ANON_KEY = 'sb_publishable_onkIbByerpvfPc9fSI34Zw_ubHZNDEb';      // 🔧 the "anon public" key from Project Settings → API
     var supabaseClient = null;
     var isSupabaseConfigured = SUPABASE_URL.indexOf('YOUR_PROJECT_URL') === -1 &&
         SUPABASE_ANON_KEY.indexOf('YOUR_ANON_KEY') === -1;
