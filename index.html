@@ -1,30 +1,32 @@
 <!DOCTYPE html>
 <!--
 ==================================================
-FILE: index.html
+FILE: single-page.html
 
 PURPOSE:
-Home page for "Her Library" — a digital library
-platform for uploading, browsing and downloading books.
+A one-page version of "Her Library" that combines the
+Home, Library, and Upload experiences into a single
+scrollable document, linked by a shared sticky nav that
+smooth-scrolls to each section (#home, #library, #upload)
+instead of loading separate pages.
+
+This file re-uses the exact same style.css and script.js
+as the multi-page version — no new CSS/JS was needed since
+every element on this page keeps the same id it had on its
+original page, and script.js already checks for an element's
+existence before wiring it up.
 
 SECTIONS ON THIS PAGE:
-1. Navigation Bar
-2. Hero Section (video background)
-3. About Section
-4. Features Section
-5. Statistics Section (animated counters)
-6. Testimonials Section
-7. Footer
-
-DEPENDENCIES:
-- style.css        → all visual styling
-- script.js         → nav toggle, scroll effects, counters, animations
-- Font Awesome (CDN) → icons
-- Google Fonts (CDN) → Fraunces + Karla, loaded from style.css
+1. Navigation Bar (scrolls to sections instead of linking pages)
+2. #home     → Hero, About, Features, Statistics, Testimonials
+3. #library  → Search & Filter, Featured Books, Book Grid, Pagination
+4. Download Modal
+5. #upload   → Guidelines, Upload Form, Live Preview
+6. Footer (single, shared footer at the very bottom)
 
 CUSTOMIZATION:
-See the "Developer Customization Guide" at the end of the
-chat response this file was generated with.
+See the "Developer Customization Guide" from the original
+chat response — everything there still applies here.
 ==================================================
 -->
 <html lang="en">
@@ -34,15 +36,11 @@ chat response this file was generated with.
     <title>Her Library — A Digital Space for Readers &amp; Learners</title>
     <meta name="description" content="Her Library is an online digital library where readers, students and researchers upload, share, browse and download books across every category.">
 
-    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-    <!-- Main Stylesheet (also imports Google Fonts) -->
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <!-- Gilded scroll-progress bar — fills as the visitor scrolls down the page -->
     <div class="scroll-progress" id="scrollProgress"></div>
 
     <!-- ============================= -->
@@ -50,194 +48,427 @@ chat response this file was generated with.
     <!-- ============================= -->
     <header class="navbar" id="navbar">
         <div class="container">
-            <a href="index.html" class="nav-logo"><i class="fa-solid fa-book-open"></i> Her Library</a>
+            <a href="#home" class="nav-logo"><i class="fa-solid fa-book-open"></i> Her Library</a>
 
             <nav class="nav-links" id="navLinks">
-                <a href="index.html" class="active">Home</a>
-                <a href="library.html">Library</a>
-                <a href="upload.html">Upload Book</a>
+                <a href="#home" class="nav-anchor active" data-section="home">Home</a>
+                <a href="#library" class="nav-anchor" data-section="library">Library</a>
+                <a href="#upload" class="nav-anchor" data-section="upload">Upload Book</a>
                 <a href="#contact">Contact</a>
             </nav>
 
-            <!-- Hamburger toggle for mobile navigation, controlled in script.js -->
             <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation menu" aria-expanded="false">
                 <span></span><span></span><span></span>
             </button>
         </div>
     </header>
 
-    <!-- ============================= -->
-    <!-- Hero Section                  -->
-    <!-- ============================= -->
-    <section class="hero">
-        <!--
-            Hero background video.
-            Replace the <source> src below with your own footage of a library,
-            bookshelves, or students reading — see the Customization Guide.
-            muted + playsinline + autoplay lets it run without a play button.
-        -->
-        <video class="hero-video" autoplay muted loop playsinline poster="https://images.unsplash.com/photo-1521587760476-6c12a4b040da?w=1600&q=80">
-            <source src="https://cdn.coverr.co/videos/coverr-a-girl-reading-a-book-in-a-library-2633/1080p.mp4" type="video/mp4">
-        </video>
-        <div class="hero-overlay"></div>
+    <!-- ================================================================= -->
+    <!-- SECTION: HOME  (Hero / About / Features / Statistics / Testimonials) -->
+    <!-- ================================================================= -->
+    <div id="home">
 
-        <div class="hero-content">
-            <span class="hero-eyebrow"><i class="fa-solid fa-feather"></i> A community-built collection</span>
-            <h1 class="hero-title">Welcome to <em>Her Library</em></h1>
-            <p class="hero-subtitle">A Digital Space for Readers, Learners, and Knowledge Seekers.</p>
-            <div class="hero-buttons">
-                <a href="library.html" class="btn btn-gold">Browse Books <i class="fa-solid fa-arrow-right"></i></a>
-                <a href="upload.html" class="btn btn-outline">Upload a Book</a>
-            </div>
-        </div>
+        <!-- Hero Section -->
+        <section class="hero">
+            <video class="hero-video" autoplay muted loop playsinline poster="https://images.unsplash.com/photo-1521587760476-6c12a4b040da?w=1600&q=80">
+                <source src="https://cdn.coverr.co/videos/coverr-a-girl-reading-a-book-in-a-library-2633/1080p.mp4" type="video/mp4">
+            </video>
+            <div class="hero-overlay"></div>
 
-        <div class="hero-scroll-cue">Scroll <i class="fa-solid fa-chevron-down"></i></div>
-    </section>
-
-    <!-- ============================= -->
-    <!-- About Section                 -->
-    <!-- ============================= -->
-    <section class="about section" id="about">
-        <div class="container about-grid">
-
-            <div class="about-text reveal">
-                <span class="section-eyebrow">Our Story</span>
-                <h2 class="section-heading">About Her Library</h2>
-                <p>Her Library is an online digital library designed to connect readers and knowledge seekers from around the world. The platform allows users to upload, share, discover, and download books across various categories. Whether you are a student, researcher, professional, or casual reader, Her Library provides easy access to educational and inspirational content in one convenient place.</p>
-                <p>Our mission is to make knowledge accessible to everyone by creating a community-driven platform where people can contribute valuable resources and help others learn and grow.</p>
-
-                <ul class="about-list">
-                    <li><i class="fa-solid fa-circle-check"></i> Upload books easily</li>
-                    <li><i class="fa-solid fa-circle-check"></i> Download books instantly</li>
-                    <li><i class="fa-solid fa-circle-check"></i> Browse multiple categories</li>
-                    <li><i class="fa-solid fa-circle-check"></i> Community-driven knowledge sharing</li>
-                    <li><i class="fa-solid fa-circle-check"></i> Mobile-friendly experience</li>
-                </ul>
-            </div>
-
-            <div class="about-visual reveal">
-                <div class="about-stack">
-                    <img src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=800&q=80" alt="Warm reading nook filled with books, representing the Her Library community">
-                </div>
-                <div class="about-badge">
-                    <span class="num">7+ yrs</span>
-                    <span class="label">Serving Readers</span>
+            <div class="hero-content">
+                <span class="hero-eyebrow"><i class="fa-solid fa-feather"></i> A community-built collection</span>
+                <h1 class="hero-title">Welcome to <em>Her Library</em></h1>
+                <p class="hero-subtitle">A Digital Space for Readers, Learners, and Knowledge Seekers.</p>
+                <div class="hero-buttons">
+                    <a href="#library" class="btn btn-gold">Browse Books <i class="fa-solid fa-arrow-right"></i></a>
+                    <a href="#upload" class="btn btn-outline">Upload a Book</a>
                 </div>
             </div>
 
-        </div>
-    </section>
+            <div class="hero-scroll-cue">Scroll <i class="fa-solid fa-chevron-down"></i></div>
+        </section>
 
-    <!-- ============================= -->
-    <!-- Features Section              -->
-    <!-- ============================= -->
-    <section class="features section">
-        <div class="container">
-            <div class="section-header center reveal">
-                <span class="section-eyebrow">What You Can Do</span>
-                <h2 class="section-heading">Everything you need in one shelf</h2>
-                <p class="section-subheading" style="margin:0 auto;">Three simple ways to take part in the Her Library community.</p>
-            </div>
-
-            <div class="features-grid">
-                <div class="feature-card reveal">
-                    <div class="feature-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
-                    <h3>Upload Books</h3>
-                    <p>Allow users to contribute educational resources and books.</p>
+        <!-- About Section -->
+        <section class="about section" id="about">
+            <div class="container about-grid">
+                <div class="about-text reveal">
+                    <span class="section-eyebrow">Our Story</span>
+                    <h2 class="section-heading">About Her Library</h2>
+                    <p>Her Library is an online digital library designed to connect readers and knowledge seekers from around the world. The platform allows users to upload, share, discover, and download books across various categories. Whether you are a student, researcher, professional, or casual reader, Her Library provides easy access to educational and inspirational content in one convenient place.</p>
+                    <p>Our mission is to make knowledge accessible to everyone by creating a community-driven platform where people can contribute valuable resources and help others learn and grow.</p>
+                    <ul class="about-list">
+                        <li><i class="fa-solid fa-circle-check"></i> Upload books easily</li>
+                        <li><i class="fa-solid fa-circle-check"></i> Download books instantly</li>
+                        <li><i class="fa-solid fa-circle-check"></i> Browse multiple categories</li>
+                        <li><i class="fa-solid fa-circle-check"></i> Community-driven knowledge sharing</li>
+                        <li><i class="fa-solid fa-circle-check"></i> Mobile-friendly experience</li>
+                    </ul>
                 </div>
-                <div class="feature-card reveal">
-                    <div class="feature-icon"><i class="fa-solid fa-download"></i></div>
-                    <h3>Download Books</h3>
-                    <p>Instant access to shared knowledge.</p>
-                </div>
-                <div class="feature-card reveal">
-                    <div class="feature-icon"><i class="fa-solid fa-people-group"></i></div>
-                    <h3>Learn Together</h3>
-                    <p>Build a community of readers and learners.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================= -->
-    <!-- Statistics Section             -->
-    <!-- ============================= -->
-    <section class="stats">
-        <div class="container">
-            <div class="stats-grid">
-                <div class="stat-item reveal">
-                    <span class="stat-number" data-target="5000" data-suffix="+">0</span>
-                    <span class="stat-label">Books Available</span>
-                </div>
-                <div class="stat-item reveal">
-                    <span class="stat-number" data-target="10000" data-suffix="+">0</span>
-                    <span class="stat-label">Downloads Completed</span>
-                </div>
-                <div class="stat-item reveal">
-                    <span class="stat-number" data-target="2500" data-suffix="+">0</span>
-                    <span class="stat-label">Registered Users</span>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================= -->
-    <!-- Testimonials Section           -->
-    <!-- ============================= -->
-    <section class="testimonials section">
-        <div class="container">
-            <div class="section-header center reveal">
-                <span class="section-eyebrow">Reader Stories</span>
-                <h2 class="section-heading">Loved by readers everywhere</h2>
-            </div>
-
-            <div class="testimonials-grid">
-                <div class="testimonial-card reveal">
-                    <i class="fa-solid fa-quote-left testimonial-quote-icon"></i>
-                    <p class="review">Her Library helped me find textbooks I couldn't afford anywhere else. The upload community is incredibly generous with resources.</p>
-                    <div class="testimonial-person">
-                        <div class="testimonial-avatar">A</div>
-                        <div>
-                            <div class="name">Amara Chen</div>
-                            <div class="role">Graduate Student</div>
-                        </div>
+                <div class="about-visual reveal">
+                    <div class="about-stack">
+                        <img src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=800&q=80" alt="Warm reading nook filled with books, representing the Her Library community">
+                    </div>
+                    <div class="about-badge">
+                        <span class="num">7+ yrs</span>
+                        <span class="label">Serving Readers</span>
                     </div>
                 </div>
+            </div>
+        </section>
 
-                <div class="testimonial-card reveal">
-                    <i class="fa-solid fa-quote-left testimonial-quote-icon"></i>
-                    <p class="review">I upload chapters from my research every month. It feels wonderful knowing other researchers around the world can build on that work.</p>
-                    <div class="testimonial-person">
-                        <div class="testimonial-avatar">D</div>
-                        <div>
-                            <div class="name">Diego Ramirez</div>
-                            <div class="role">Independent Researcher</div>
-                        </div>
+        <!-- Features Section -->
+        <section class="features section">
+            <div class="container">
+                <div class="section-header center reveal">
+                    <span class="section-eyebrow">What You Can Do</span>
+                    <h2 class="section-heading">Everything you need in one shelf</h2>
+                    <p class="section-subheading" style="margin:0 auto;">Three simple ways to take part in the Her Library community.</p>
+                </div>
+                <div class="features-grid">
+                    <div class="feature-card reveal">
+                        <div class="feature-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+                        <h3>Upload Books</h3>
+                        <p>Allow users to contribute educational resources and books.</p>
+                    </div>
+                    <div class="feature-card reveal">
+                        <div class="feature-icon"><i class="fa-solid fa-download"></i></div>
+                        <h3>Download Books</h3>
+                        <p>Instant access to shared knowledge.</p>
+                    </div>
+                    <div class="feature-card reveal">
+                        <div class="feature-icon"><i class="fa-solid fa-people-group"></i></div>
+                        <h3>Learn Together</h3>
+                        <p>Build a community of readers and learners.</p>
                     </div>
                 </div>
+            </div>
+        </section>
 
-                <div class="testimonial-card reveal">
-                    <i class="fa-solid fa-quote-left testimonial-quote-icon"></i>
-                    <p class="review">The category filters make it so easy to find exactly what I need. I've discovered so many self-development books I never knew existed.</p>
-                    <div class="testimonial-person">
-                        <div class="testimonial-avatar">P</div>
-                        <div>
-                            <div class="name">Priya Nair</div>
-                            <div class="role">Lifelong Learner</div>
+        <!-- Statistics Section -->
+        <section class="stats">
+            <div class="container">
+                <div class="stats-grid">
+                    <div class="stat-item reveal">
+                        <span class="stat-number" data-target="5000" data-suffix="+">0</span>
+                        <span class="stat-label">Books Available</span>
+                    </div>
+                    <div class="stat-item reveal">
+                        <span class="stat-number" data-target="10000" data-suffix="+">0</span>
+                        <span class="stat-label">Downloads Completed</span>
+                    </div>
+                    <div class="stat-item reveal">
+                        <span class="stat-number" data-target="2500" data-suffix="+">0</span>
+                        <span class="stat-label">Registered Users</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Testimonials Section -->
+        <section class="testimonials section">
+            <div class="container">
+                <div class="section-header center reveal">
+                    <span class="section-eyebrow">Reader Stories</span>
+                    <h2 class="section-heading">Loved by readers everywhere</h2>
+                </div>
+                <div class="testimonials-grid">
+                    <div class="testimonial-card reveal">
+                        <i class="fa-solid fa-quote-left testimonial-quote-icon"></i>
+                        <p class="review">Her Library helped me find textbooks I couldn't afford anywhere else. The upload community is incredibly generous with resources.</p>
+                        <div class="testimonial-person">
+                            <div class="testimonial-avatar">A</div>
+                            <div><div class="name">Amara Chen</div><div class="role">Graduate Student</div></div>
+                        </div>
+                    </div>
+                    <div class="testimonial-card reveal">
+                        <i class="fa-solid fa-quote-left testimonial-quote-icon"></i>
+                        <p class="review">I upload chapters from my research every month. It feels wonderful knowing other researchers around the world can build on that work.</p>
+                        <div class="testimonial-person">
+                            <div class="testimonial-avatar">D</div>
+                            <div><div class="name">Diego Ramirez</div><div class="role">Independent Researcher</div></div>
+                        </div>
+                    </div>
+                    <div class="testimonial-card reveal">
+                        <i class="fa-solid fa-quote-left testimonial-quote-icon"></i>
+                        <p class="review">The category filters make it so easy to find exactly what I need. I've discovered so many self-development books I never knew existed.</p>
+                        <div class="testimonial-person">
+                            <div class="testimonial-avatar">P</div>
+                            <div><div class="name">Priya Nair</div><div class="role">Lifelong Learner</div></div>
                         </div>
                     </div>
                 </div>
             </div>
+        </section>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- SECTION: LIBRARY  (Search / Filter / Featured / Grid / Pagination) -->
+    <!-- ================================================================= -->
+    <div id="library">
+
+        <section class="page-header">
+            <div class="container">
+                <h1>Digital Book Library</h1>
+                <p>Explore, Discover, and Download Books.</p>
+            </div>
+        </section>
+
+        <div class="container">
+            <div class="filter-bar reveal">
+                <div class="filter-field">
+                    <label for="searchInput">Search</label>
+                    <div class="input-wrap">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="searchInput" placeholder="Search by title, author or category...">
+                    </div>
+                </div>
+                <div class="filter-field">
+                    <label for="categoryFilter">Category</label>
+                    <div class="input-wrap">
+                        <select id="categoryFilter">
+                            <option value="all">All Categories</option>
+                            <option value="Education">Education</option>
+                            <option value="Technology">Technology</option>
+                            <option value="Business">Business</option>
+                            <option value="Fiction">Fiction</option>
+                            <option value="Science">Science</option>
+                            <option value="Self Development">Self Development</option>
+                            <option value="History">History</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-field">
+                    <label for="sortFilter">Sort By</label>
+                    <div class="input-wrap">
+                        <select id="sortFilter">
+                            <option value="newest">Newest</option>
+                            <option value="oldest">Oldest</option>
+                            <option value="downloads">Most Downloaded</option>
+                            <option value="alphabetical">Alphabetical</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-bar">
+                <p class="results-count"><strong id="resultsCount">0</strong> books found</p>
+                <div class="chip-row" id="activeFilterChips"></div>
+            </div>
         </div>
-    </section>
+
+        <section class="featured-books section" style="padding-top:0;">
+            <div class="container">
+                <div class="section-header reveal">
+                    <span class="section-eyebrow">Reader Favorites</span>
+                    <h2 class="section-heading">Featured Books</h2>
+                </div>
+                <div class="featured-grid" id="featuredGrid"></div>
+            </div>
+        </section>
+
+        <section class="section" style="padding-top:0;">
+            <div class="container">
+                <div class="book-grid" id="bookGrid"></div>
+                <div class="pagination" id="pagination"></div>
+            </div>
+        </section>
+    </div>
 
     <!-- ============================= -->
-    <!-- Footer                        -->
+    <!-- Download Modal                -->
+    <!-- ============================= -->
+    <div class="modal-overlay" id="downloadModal">
+        <div class="modal-box">
+            <button class="modal-close" id="modalClose" aria-label="Close download dialog"><i class="fa-solid fa-xmark"></i></button>
+            <div id="modalConfirmState">
+                <div class="modal-book-info">
+                    <img id="modalBookCover" src="" alt="">
+                    <div>
+                        <h3 id="modalBookTitle"></h3>
+                        <p class="author" id="modalBookAuthor"></p>
+                        <p class="filesize" id="modalBookSize"></p>
+                    </div>
+                </div>
+                <p style="font-size:0.9rem; color:var(--color-ink-soft);">Confirm to start your download. This is a simulated download for demo purposes.</p>
+                <div class="modal-progress-track">
+                    <div class="modal-progress-fill" id="modalProgressFill"></div>
+                </div>
+                <div class="modal-progress-label">
+                    <span id="modalProgressText">Ready to download</span>
+                    <span id="modalProgressPercent">0%</span>
+                </div>
+                <button class="btn btn-gold btn-block" id="modalStartDownload" style="margin-top:var(--space-md);">
+                    <i class="fa-solid fa-download"></i> Confirm Download
+                </button>
+            </div>
+            <div class="modal-success" id="modalSuccessState">
+                <i class="fa-solid fa-circle-check"></i>
+                <h3>Download Complete!</h3>
+                <p style="color:var(--color-ink-soft); font-size:0.9rem; margin:0.4rem 0 var(--space-md);">Your book has been saved. Enjoy your reading.</p>
+                <button class="btn btn-outline-plum btn-block" id="modalCloseSuccess">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- SECTION: UPLOAD  (Guidelines / Form / Live Preview)                -->
+    <!-- ================================================================= -->
+    <div id="upload">
+
+        <section class="page-header">
+            <div class="container">
+                <h1>Share Your Knowledge</h1>
+                <p>Upload books and help others learn.</p>
+            </div>
+        </section>
+
+        <section class="section" style="padding-top:var(--space-xl);">
+            <div class="container">
+                <div class="upload-layout">
+
+                    <div>
+                        <div class="guidelines-box reveal">
+                            <h4><i class="fa-solid fa-circle-info"></i> Upload Guidelines</h4>
+                            <ul>
+                                <li><i class="fa-solid fa-check"></i> Upload only legal content you have the right to share</li>
+                                <li><i class="fa-solid fa-check"></i> Respect copyright laws at all times</li>
+                                <li><i class="fa-solid fa-check"></i> Ensure content quality before submitting</li>
+                                <li><i class="fa-solid fa-check"></i> Educational materials are especially encouraged</li>
+                                <li><i class="fa-solid fa-check"></i> Use clear, accurate titles and descriptions</li>
+                            </ul>
+                        </div>
+
+                        <div class="upload-card reveal">
+                            <h3><i class="fa-solid fa-cloud-arrow-up text-gold"></i> Book Details</h3>
+
+                            <div class="form-banner error" id="formErrorBanner">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                <span>Please fix the highlighted fields before submitting.</span>
+                            </div>
+                            <div class="form-banner success" id="formSuccessBanner">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>Your book was uploaded successfully! Thank you for contributing.</span>
+                            </div>
+
+                            <form id="uploadForm" novalidate>
+                                <div class="form-grid">
+
+                                    <div class="form-group full" id="group-title">
+                                        <label for="bookTitle">Book Title <span class="required">*</span></label>
+                                        <input type="text" id="bookTitle" name="bookTitle" placeholder="e.g. The Art of Learning" maxlength="120">
+                                        <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please enter a book title.</span>
+                                    </div>
+
+                                    <div class="form-group" id="group-author">
+                                        <label for="authorName">Author Name <span class="required">*</span></label>
+                                        <input type="text" id="authorName" name="authorName" placeholder="e.g. Josh Waitzkin">
+                                        <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please enter the author's name.</span>
+                                    </div>
+
+                                    <div class="form-group" id="group-category">
+                                        <label for="bookCategory">Category <span class="required">*</span></label>
+                                        <select id="bookCategory" name="bookCategory">
+                                            <option value="">Select a category</option>
+                                            <option value="Education">Education</option>
+                                            <option value="Technology">Technology</option>
+                                            <option value="Business">Business</option>
+                                            <option value="Fiction">Fiction</option>
+                                            <option value="Science">Science</option>
+                                            <option value="Self Development">Self Development</option>
+                                            <option value="History">History</option>
+                                        </select>
+                                        <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please choose a category.</span>
+                                    </div>
+
+                                    <div class="form-group full" id="group-description">
+                                        <label for="bookDescription">Description <span class="required">*</span></label>
+                                        <textarea id="bookDescription" name="bookDescription" placeholder="A short summary of what this book covers (min. 20 characters)..."></textarea>
+                                        <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please write at least 20 characters.</span>
+                                    </div>
+
+                                    <div class="form-group" id="group-publisher">
+                                        <label for="publisher">Publisher</label>
+                                        <input type="text" id="publisher" name="publisher" placeholder="e.g. Penguin Press">
+                                    </div>
+
+                                    <div class="form-group" id="group-year">
+                                        <label for="pubYear">Publication Year</label>
+                                        <input type="number" id="pubYear" name="pubYear" placeholder="e.g. 2023" min="1400" max="2026">
+                                        <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Enter a year between 1400 and 2026.</span>
+                                    </div>
+
+                                    <div class="form-group full" id="group-tags">
+                                        <label for="tagInput">Tags</label>
+                                        <div class="tags-input-wrap" id="tagsWrap">
+                                            <input type="text" id="tagInput" placeholder="Type a tag and press Enter...">
+                                        </div>
+                                        <p class="field-hint">Press Enter or comma to add a tag (e.g. productivity, focus, mastery).</p>
+                                    </div>
+
+                                    <div class="form-group" id="group-cover">
+                                        <label>Cover Image <span class="required">*</span></label>
+                                        <div class="file-drop" id="coverDrop">
+                                            <i class="fa-solid fa-image"></i>
+                                            <p class="file-drop-text"><strong>Click to upload</strong> or drag and drop<br>PNG or JPG, max 5MB</p>
+                                            <p class="file-name" id="coverFileName"></p>
+                                            <input type="file" id="coverFile" accept=".png,.jpg,.jpeg">
+                                        </div>
+                                        <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please upload a valid cover image (PNG/JPG, under 5MB).</span>
+                                    </div>
+
+                                    <div class="form-group" id="group-pdf">
+                                        <label>Book File (PDF) <span class="required">*</span></label>
+                                        <div class="file-drop" id="pdfDrop">
+                                            <i class="fa-solid fa-file-pdf"></i>
+                                            <p class="file-drop-text"><strong>Click to upload</strong> or drag and drop<br>PDF only, max 20MB</p>
+                                            <p class="file-name" id="pdfFileName"></p>
+                                            <input type="file" id="pdfFile" accept=".pdf">
+                                        </div>
+                                        <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please upload a valid PDF file, under 20MB.</span>
+                                    </div>
+
+                                </div>
+
+                                <button type="submit" class="btn btn-gold btn-block" style="margin-top:var(--space-sm);">
+                                    <i class="fa-solid fa-paper-plane"></i> Submit Book
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="preview-sticky reveal">
+                        <p class="preview-label"><i class="fa-solid fa-eye"></i> Live Preview</p>
+                        <div class="preview-card">
+                            <div class="preview-cover" id="previewCoverWrap">
+                                <span class="preview-category" id="previewCategory" style="display:none;"></span>
+                                <i class="fa-solid fa-book placeholder-icon" id="previewPlaceholderIcon"></i>
+                                <img id="previewCoverImg" src="" alt="" style="display:none;">
+                            </div>
+                            <div class="preview-body">
+                                <h4 id="previewTitle">Your Book Title</h4>
+                                <p class="preview-author" id="previewAuthor">Author Name</p>
+                                <p class="preview-desc" id="previewDesc">A short description of your book will appear here as you type.</p>
+                                <div class="preview-tags" id="previewTags"></div>
+                                <button class="book-download-btn" type="button" disabled style="opacity:0.6; cursor:not-allowed;">
+                                    <i class="fa-solid fa-download"></i> Download
+                                </button>
+                            </div>
+                        </div>
+                        <p class="field-hint" style="margin-top:0.8rem;">This is exactly how your book will appear to other readers in the Library.</p>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ============================= -->
+    <!-- Footer (single, shared)       -->
     <!-- ============================= -->
     <footer class="site-footer" id="contact">
         <div class="container footer-grid">
             <div class="footer-brand">
-                <a href="index.html" class="nav-logo"><i class="fa-solid fa-book-open"></i> Her Library</a>
+                <a href="#home" class="nav-logo"><i class="fa-solid fa-book-open"></i> Her Library</a>
                 <p>A digital space where readers, students and researchers upload, share and discover books together.</p>
                 <div class="footer-social">
                     <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
@@ -246,7 +477,6 @@ chat response this file was generated with.
                     <a href="#" aria-label="Pinterest"><i class="fa-brands fa-pinterest-p"></i></a>
                 </div>
             </div>
-
             <div class="footer-col">
                 <h4>About</h4>
                 <ul>
@@ -256,17 +486,15 @@ chat response this file was generated with.
                     <li><a href="#">Careers</a></li>
                 </ul>
             </div>
-
             <div class="footer-col">
                 <h4>Quick Links</h4>
                 <ul>
-                    <li><a href="index.html">Home</a></li>
-                    <li><a href="library.html">Library</a></li>
-                    <li><a href="upload.html">Upload a Book</a></li>
+                    <li><a href="#home">Home</a></li>
+                    <li><a href="#library">Library</a></li>
+                    <li><a href="#upload">Upload a Book</a></li>
                     <li><a href="#">Help Center</a></li>
                 </ul>
             </div>
-
             <div class="footer-col">
                 <h4>Contact</h4>
                 <p class="contact-line"><i class="fa-solid fa-envelope"></i> hello@herlibrary.example</p>
@@ -274,13 +502,38 @@ chat response this file was generated with.
                 <p class="contact-line"><i class="fa-solid fa-location-dot"></i> 12 Willow Street, Reading City</p>
             </div>
         </div>
-
         <div class="footer-bottom">
             &copy; <span id="currentYear"></span> Her Library. All rights reserved. Built with <i class="fa-solid fa-heart" style="color:#C6A15B;"></i> for readers everywhere.
         </div>
     </footer>
 
-    <!-- Main JavaScript File -->
+    <!-- Supabase client library — must load before script.js. See SETUP.md. -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
+    <script>
+        // Small addition just for this single-page layout: highlights the
+        // matching nav link (Home / Library / Upload) as its section scrolls
+        // into view, since there's no separate page to mark "active" anymore.
+        document.addEventListener('DOMContentLoaded', function () {
+            var sections = ['home', 'library', 'upload'].map(function (id) {
+                return document.getElementById(id);
+            }).filter(Boolean);
+            var navAnchors = document.querySelectorAll('.nav-anchor');
+
+            if (!sections.length || !navAnchors.length || !('IntersectionObserver' in window)) return;
+
+            var spy = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) {
+                        navAnchors.forEach(function (a) {
+                            a.classList.toggle('active', a.getAttribute('data-section') === entry.target.id);
+                        });
+                    }
+                });
+            }, { rootMargin: '-40% 0px -55% 0px' });
+
+            sections.forEach(function (s) { spy.observe(s); });
+        });
+    </script>
 </body>
 </html>
