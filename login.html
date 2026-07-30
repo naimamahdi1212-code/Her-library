@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<!--
+==================================================
+FILE: login.html
+
+PURPOSE:
+Simple account page for "Her Library". Deliberately kept
+minimal for teaching: an account is just a name + a 4-digit
+PIN, no email, no verification. Good enough to introduce
+students to reading/writing a Supabase table, checking
+credentials, and keeping someone "logged in" between pages
+— all without the extra complexity of real auth yet.
+
+SECTIONS ON THIS PAGE:
+1. Navigation Bar (shared with index.html)
+2. Page Header
+3. Sign Up / Log In tab toggle
+4. Sign Up form
+5. Log In form
+6. Footer
+
+HOW IT WORKS (see the LOGIN PAGE section in script.js):
+- Sign Up: inserts a row into the `users` table (name + pin).
+  Names must be unique (case-insensitive) — this is enforced by
+  the site.
+- Log In: looks up the row where name + pin match. If found,
+  saves { id, name } to localStorage and redirects to
+  index.html. If not found, shows an error.
+- Every page checks localStorage on load (see script.js) and
+  swaps the nav's "Login" link for "Hi, {name}" + a Logout
+  button when someone is signed in.
+
+⚠️ TEACHING NOTE — NOT PRODUCTION SECURITY:
+The PIN is currently checked and stored as plain text. That is
+fine for a first lesson but is NOT how a real app should work.
+A natural "next class" upgrade: hash the PIN before storing it
+(e.g. with bcrypt on a server / Supabase Edge Function) instead
+of comparing it directly in the browser.
+==================================================
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log In or Sign Up — Her Library</title>
+    <meta name="description" content="Sign up or log in to Her Library with just your name and a 4-digit PIN.">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="scroll-progress" id="scrollProgress"></div>
+
+    <!-- ============================= -->
+    <!-- Navigation Bar                -->
+    <!-- ============================= -->
+    <header class="navbar solid" id="navbar">
+        <div class="container">
+            <a href="index.html" class="nav-logo"><i class="fa-solid fa-book-open"></i> Her Library</a>
+            <nav class="nav-links" id="navLinks">
+                <a href="index.html">Home</a>
+                <a href="library.html">Library</a>
+                <a href="upload.html">Upload Book</a>
+                <a href="index.html#contact">Contact</a>
+                <a href="login.html" class="active" id="navAuthLink">Login</a>
+            </nav>
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation menu" aria-expanded="false">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ============================= -->
+    <!-- Page Header                   -->
+    <!-- ============================= -->
+    <section class="page-header">
+        <div class="container">
+            <h1>Welcome Back</h1>
+            <p>Log in or create an account to start contributing.</p>
+        </div>
+    </section>
+
+    <section class="section" style="padding-top:var(--space-xl);">
+        <div class="container" style="max-width:480px;">
+
+            <!-- ============================= -->
+            <!-- Tab Toggle                    -->
+            <!-- ============================= -->
+            <div class="auth-tabs reveal" role="tablist">
+                <button type="button" class="auth-tab active" id="tabLogin" role="tab" aria-selected="true">Log In</button>
+                <button type="button" class="auth-tab" id="tabSignup" role="tab" aria-selected="false">Sign Up</button>
+            </div>
+
+            <div class="upload-card reveal">
+
+                <!-- Notification banners, toggled visible by script.js -->
+                <div class="form-banner error" id="authErrorBanner">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span id="authErrorText">Something went wrong.</span>
+                </div>
+                <div class="form-banner success" id="authSuccessBanner">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span id="authSuccessText">Success!</span>
+                </div>
+
+                <!-- ============================= -->
+                <!-- Log In Form                   -->
+                <!-- ============================= -->
+                <form id="loginForm" novalidate>
+                    <h3><i class="fa-solid fa-right-to-bracket text-gold"></i> Log In</h3>
+
+                    <div class="form-group full" id="group-login-name">
+                        <label for="loginName">Your Name <span class="required">*</span></label>
+                        <input type="text" id="loginName" name="loginName" placeholder="e.g. Naima Mahdi" maxlength="60">
+                        <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please enter your name.</span>
+                    </div>
+
+                    <div class="form-group full" id="group-login-pin">
+                        <label for="loginPin">4-Digit PIN <span class="required">*</span></label>
+                        <input type="password" id="loginPin" name="loginPin" placeholder="••••" inputmode="numeric" maxlength="4" autocomplete="off">
+                        <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> PIN must be exactly 4 digits.</span>
+                    </div>
+
+                    <button type="submit" class="btn btn-gold btn-block" style="margin-top:var(--space-sm);">
+                        <i class="fa-solid fa-right-to-bracket"></i> Log In
+                    </button>
+                </form>
+
+                <!-- ============================= -->
+                <!-- Sign Up Form                  -->
+                <!-- ============================= -->
+                <form id="signupForm" novalidate style="display:none;">
+                    <h3><i class="fa-solid fa-user-plus text-gold"></i> Create an Account</h3>
+
+                    <div class="form-group full" id="group-signup-name">
+                        <label for="signupName">Your Name <span class="required">*</span></label>
+                        <input type="text" id="signupName" name="signupName" placeholder="e.g. Naima Mahdi" maxlength="60">
+                        <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> Please enter your name (min. 2 characters).</span>
+                    </div>
+
+                    <div class="form-group full" id="group-signup-pin">
+                        <label for="signupPin">Choose a 4-Digit PIN <span class="required">*</span></label>
+                        <input type="password" id="signupPin" name="signupPin" placeholder="••••" inputmode="numeric" maxlength="4" autocomplete="off">
+                        <span class="field-error"><i class="fa-solid fa-circle-exclamation"></i> PIN must be exactly 4 digits.</span>
+                        <p class="field-hint">Just numbers, e.g. 4821. Remember this — there's no "forgot PIN" yet!</p>
+                    </div>
+
+                    <button type="submit" class="btn btn-gold btn-block" style="margin-top:var(--space-sm);">
+                        <i class="fa-solid fa-user-plus"></i> Sign Up
+                    </button>
+                </form>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================= -->
+    <!-- Footer                        -->
+    <!-- ============================= -->
+    <footer class="site-footer">
+        <div class="container footer-grid">
+            <div class="footer-brand">
+                <a href="index.html" class="nav-logo"><i class="fa-solid fa-book-open"></i> Her Library</a>
+                <p>A digital space where readers, students and researchers upload, share and discover books together.</p>
+            </div>
+            <div class="footer-col">
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="library.html">Library</a></li>
+                    <li><a href="upload.html">Upload a Book</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; <span id="currentYear"></span> Her Library. All rights reserved.
+        </div>
+    </footer>
+
+    <!-- Supabase client library — must load before script.js. See SETUP.md. -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="script.js"></script>
+</body>
+</html>

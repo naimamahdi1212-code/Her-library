@@ -1756,3 +1756,62 @@ textarea:focus-visible {
     .hero-buttons { flex-direction: column; width: 100%; }
     .hero-buttons .btn { width: 100%; }
 }
+
+/* ==================================
+   19. LOGIN / SIGN UP (login.html)
+================================== */
+.auth-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: var(--space-md);
+    background: var(--color-ivory);
+    border: 1.5px solid var(--color-line);
+    border-radius: var(--border-radius-pill);
+    padding: 0.3rem;
+}
+
+.auth-tab {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 0.65rem 1rem;
+    border-radius: var(--border-radius-pill);
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--color-plum);
+    cursor: pointer;
+    transition: background var(--transition-base), color var(--transition-base);
+}
+
+.auth-tab.active {
+    background: var(--color-gold);
+    color: var(--color-plum-dark);
+}
+
+/* Nav bar "Hi, {name}" badge + logout button, injected by script.js
+   once someone is logged in (see LOGIN PAGE section). */
+.nav-user-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
+    color: inherit;
+}
+
+.nav-logout-btn {
+    background: transparent;
+    border: 1.5px solid currentColor;
+    border-radius: var(--border-radius-pill);
+    padding: 0.35rem 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: inherit;
+    cursor: pointer;
+    transition: background var(--transition-base), color var(--transition-base);
+}
+
+.nav-logout-btn:hover {
+    background: var(--color-gold);
+    color: var(--color-plum-dark);
+    border-color: var(--color-gold);
+}
